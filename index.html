@@ -1305,12 +1305,12 @@
                 });
 
                 reportHTML += `</div></div>`;
-        function compareArabicNames(a, b) {
-            return (a.name || '').trim().localeCompare((b.name || '').trim(), 'ar', { sensitivity: 'base' });
-        }
+            });
 
-        function getSortedStudents() {
-            return [...students].sort(compareArabicNames);
+            reportHTML += `</div></div>`;
+
+            document.getElementById('directReportPrintArea').innerHTML = reportHTML;
+            document.getElementById('directStudentReportView').classList.remove('hidden');
         }
 
         function renderDirectClassReport(className) {
@@ -1323,7 +1323,7 @@
 
             document.getElementById('classReportBadge').innerText = `الفصل: ${className}`;
             
-            const classStudents = getSortedStudents().filter(s => (s.className || '1/1') === className);
+            const classStudents = students.filter(s => (s.className || '1/1') === className);
 
             let html = `
                 <div class="text-center border-b pb-4 mb-4 font-black">
@@ -1443,21 +1443,21 @@
             document.getElementById('globalBackToPlatformBtn').classList.remove('hidden');
             document.getElementById('chartReportBadge').innerText = `الفصل: ${className}`;
 
-            const classStudents = getSortedStudents().filter(s => (s.className || '1/1') === className);
+            const classStudents = students.filter(s => (s.className || '1/1') === className);
 
             let levels = { excellent: [], veryGood: [], good: [], pass: [], fail: [] };
 
             classStudents.forEach(st => {
                 const totals = calculateCategoryTotals(st);
-        function renderBlockedStudentsList() {
-            const container = document.getElementById('blockedStudentsListContainer');
-            const filterTerm = (document.getElementById('blockedStudentsFilterInput')?.value || '').trim().toLowerCase();
+                let pct = Math.round((totals.grandTotal / 100) * 100) || 0;
+                st._pct = pct;
+                st._score = totals.grandTotal;
 
-            const list = getSortedStudents().filter(st => {
-                if (!filterTerm) return true;
-                return (st.name && st.name.toLowerCase().includes(filterTerm)) ||
-                       (st.email && st.email.toLowerCase().includes(filterTerm)) ||
-                       (st.className && st.className.toLowerCase().includes(filterTerm));
+                if (pct >= 90) levels.excellent.push(st);
+                else if (pct >= 80) levels.veryGood.push(st);
+                else if (pct >= 70) levels.good.push(st);
+                else if (pct >= 60) levels.pass.push(st);
+                else levels.fail.push(st);
             });
 
             let html = `
@@ -1947,7 +1947,7 @@
             document.getElementById('activeSectionTitleText').innerHTML = `<i class="fas ${currentSec.icon || 'fa-folder'} text-amber-300"></i> القسم النشط: ${currentSec.title}`;
             document.getElementById('activeSectionBadgeText').innerText = `متوسط المحاولات المدخلة حسب الدرجة العظمى لكل فرع`;
 
-            const filteredStudents = getSortedStudents().filter(st => {
+            const filteredStudents = students.filter(st => {
                 const matchSearch = !searchVal || st.name.toLowerCase().includes(searchVal) || st.email.toLowerCase().includes(searchVal);
                 const matchClass = (classVal === 'all') || (st.className === classVal);
                 return matchSearch && matchClass;
