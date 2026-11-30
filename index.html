@@ -503,6 +503,10 @@
                 <button onclick="closeModal('bulkImportModal')" class="text-slate-400 hover:text-white"><i class="fas fa-times text-lg"></i></button>
             </div>
             <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-black text-slate-700 mb-1">تحديد الفصل / الشعبة للطلاب المرفوعين *</label>
+                    <select id="bulkClassSelect" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-black text-slate-800 focus:outline-none focus:border-amber-500"></select>
+                </div>
                 <p class="text-xs text-slate-500 font-black leading-relaxed">الصق القائمة هنا (اسم في سطر وإيميل في السطر التالي مباشرة أو كلاهما):</p>
                 <textarea id="bulkInputText" rows="6" placeholder="عبد الله بن محمد العتيبي&#10;s4412345@rb.moe.gov.sa" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-left dir-ltr font-black"></textarea>
                 <div class="flex justify-between items-center pt-2">
@@ -2082,6 +2086,7 @@
         function populateClassOptions() {
             const classFilter = document.getElementById('classFilter');
             const stdClassSelect = document.getElementById('stdClassSelect');
+            const bulkClassSelect = document.getElementById('bulkClassSelect');
             
             let classOptionsHTML = '<option value="all">كل الفصول</option>';
             let modalSelectHTML = '';
@@ -2093,6 +2098,7 @@
 
             if (classFilter) classFilter.innerHTML = classOptionsHTML;
             if (stdClassSelect) stdClassSelect.innerHTML = modalSelectHTML;
+            if (bulkClassSelect) bulkClassSelect.innerHTML = modalSelectHTML;
         }
 
         async function deleteCurrentClassStudents() {
@@ -2244,8 +2250,52 @@
 
         function openBulkImportModal() {
             document.getElementById('bulkInputText').value = '';
-            document.getElementById('bulkImportModal').classList.add('hidden');
+            populateClassOptions();
+            const currentFilter = document.getElementById('classFilter').value;
+            const bulkSelect = document.getElementById('bulkClassSelect');
+            if (bulkSelect && currentFilter && currentFilter !== 'all') {
+                bulkSelect.value = currentFilter;
+            }
             document.getElementById('bulkImportModal').classList.remove('hidden');
+        }
+
+        async function processBulkStudents() {
+            const rawText = document.getElementById('bulkInputText').value.trim();
+            if (!rawText) return;
+            const selectedClass = document.getElementById('bulkClassSelect')?.value || customClasses[0] || '1/1';
+            const lines = rawText.split('\n').map(l => l.trim()).filter(l => l);
+            let count = 0;
+
+            for (let i = 0; i < lines.length; i++) {
+                let l1 = lines[i];
+                let l2 = lines[i + 1];
+                if (!l2) break;
+
+                let name = "", email = "";
+                if (!l1.includes('@') && l2.includes('@')) {
+                    name = l1; email = l2.toLowerCase(); i++;
+                } else if (l1.includes('@') && !l2.includes('@')) {
+                    email = l1.toLowerCase(); name = l2; i++;
+                }
+
+                if (name && email) {
+                    let exists = students.find(s => s.email === email);
+                    if (!exists) {
+                        students.push({
+                            id: 'std_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
+                            name: name,
+                            email: email,
+                            className: selectedClass,
+                            scores: {}
+                        });
+                        count++;
+                    }
+                }
+            }
+            renderTable();
+            closeModal('bulkImportModal');
+            await saveAllToCloud();
+            showToast(`تمت معالجة وإضافة ${count} طالب إلى الفصل (${selectedClass}) بنجاح!`, "success");
         }
 
         async function processBulkStudents() {
