@@ -2292,48 +2292,12 @@
                     }
                 }
             }
+            const classFilterEl = document.getElementById('classFilter');
+            if (classFilterEl) classFilterEl.value = selectedClass;
             renderTable();
             closeModal('bulkImportModal');
             await saveAllToCloud();
             showToast(`تمت معالجة وإضافة ${count} طالب إلى الفصل (${selectedClass}) بنجاح!`, "success");
-        }
-
-        async function processBulkStudents() {
-            const rawText = document.getElementById('bulkInputText').value.trim();
-            if (!rawText) return;
-            const lines = rawText.split('\n').map(l => l.trim()).filter(l => l);
-            let count = 0;
-
-            for (let i = 0; i < lines.length; i++) {
-                let l1 = lines[i];
-                let l2 = lines[i + 1];
-                if (!l2) break;
-
-                let name = "", email = "";
-                if (!l1.includes('@') && l2.includes('@')) {
-                    name = l1; email = l2.toLowerCase(); i++;
-                } else if (l1.includes('@') && !l2.includes('@')) {
-                    email = l1.toLowerCase(); name = l2; i++;
-                }
-
-                if (name && email) {
-                    let exists = students.find(s => s.email === email);
-                    if (!exists) {
-                        students.push({
-                            id: 'std_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
-                            name: name,
-                            email: email,
-                            className: customClasses[0] || '1/1',
-                            scores: {}
-                        });
-                        count++;
-                    }
-                }
-            }
-            renderTable();
-            closeModal('bulkImportModal');
-            await saveAllToCloud();
-            showToast(`تمت معالجة وإضافة ${count} طالب للسحابة بنجاح!`, "success");
         }
 
         function openReportModal(stdId) {
