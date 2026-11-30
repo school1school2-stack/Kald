@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>منصة تقييم الطلاب - أ / خالد محمد الشثري | ثانوية الأمير عبد المجيد</title>
+    <title>منصة تقييم الطلاب - أ / خالد محمد الشثري | ثانوية الأمير عبدالمجيد بن عبدالعزيز</title>
     <!-- Tailwind CSS & FontAwesome & Chart.js -->
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -65,7 +65,7 @@
         <div class="max-w-7xl mx-auto px-4 flex items-center justify-between h-14">
             <div class="flex items-center gap-2 font-black text-amber-400 text-sm md:text-base">
                 <i class="fas fa-graduation-cap text-lg"></i>
-                <span>ثانوية الأمير عبد المجيد</span>
+                <span>ثانوية الأمير عبدالمجيد بن عبدالعزيز</span>
             </div>
             <div class="flex items-center bg-slate-800 p-1 rounded-xl border border-slate-700 text-xs font-black">
                 <button id="btnNavTeacher" onclick="switchMode('teacher')" class="px-4 py-1.5 rounded-lg bg-blue-700 text-white transition flex items-center gap-2">
@@ -81,12 +81,9 @@
     <header id="mainHeaderBanner" class="bg-royal-header text-white py-8 px-4 shadow-lg no-print">
         <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
             <div class="flex items-center gap-4 text-center md:text-right">
-                <div class="w-16 h-16 bg-white/10 backdrop-blur rounded-2xl flex items-center justify-center text-3xl border border-white/20 shadow-inner">
-                    <i class="fas fa-book-quran text-amber-300"></i>
-                </div>
                 <div>
                     <div class="inline-flex items-center gap-2 px-3 py-0.5 bg-amber-400/20 text-amber-300 border border-amber-400/30 rounded-full text-xs font-black mb-1">
-                        <span>مادة القرآن الكريم والتربية الإسلامية</span>
+                        <span>مادة القرآن الكريم وعلومه</span>
                     </div>
                     <h1 class="text-2xl md:text-3xl font-black tracking-tight">كشف درجات التقييم (متوسط المحاولات المدخلة لكل فرع)</h1>
                     <p class="text-slate-200 text-xs md:text-sm font-black mt-1">إعداد المعلم: <span class="text-amber-300 font-black">أ / خالد محمد الشثري 🎓</span> <span class="text-slate-300 text-xs font-mono mr-2">(p110703@rb.moe.gov.sa)</span></p>
@@ -435,7 +432,7 @@
     <footer id="mainFooter" class="fixed bottom-0 left-0 right-0 bg-slate-900 text-slate-300 py-3 px-4 text-center text-xs font-black border-t border-slate-800 z-30 no-print shadow-lg">
         <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
             <div class="w-full text-center">
-                إعداد المعلم أ / خالد محمد الشثري (p110703@rb.moe.gov.sa) | <span class="text-blue-400">ثانوية الأمير عبد المجيد</span> | <span class="text-slate-400">جميع الحقوق محفوظة &copy; 2026</span>
+                إعداد المعلم أ / خالد محمد الشثري (p110703@rb.moe.gov.sa) | <span class="text-blue-400">ثانوية الأمير عبدالمجيد بن عبدالعزيز</span> | <span class="text-slate-400">جميع الحقوق محفوظة &copy; 2026</span>
             </div>
         </div>
     </footer>
@@ -608,6 +605,11 @@
         let activeChartInstance = null;
         let activeMainSectionIndex = 0;
 
+        // دالة لترتيب الطلاب هجائياً باللغة العربية
+        function sortStudentsAlphabetically(list) {
+            return [...list].sort((a, b) => (a.name || '').trim().localeCompare((b.name || '').trim(), 'ar'));
+        }
+
         // معرف المستند المستقل الخاص بالأستاذ خالد محمد الشثري لفصل فصوله وطلابه في السحابة
         const TEACHER_EMAIL = "p110703@rb.moe.gov.sa";
         const TEACHER_NAME = "أ / خالد محمد الشثري";
@@ -778,7 +780,7 @@
             db.collection("app_data").doc(CLOUD_DOC_ID).onSnapshot(doc => {
                 if (doc.exists) {
                     const data = doc.data();
-                    if (data.students) students = data.students;
+                    if (data.students) students = sortStudentsAlphabetically(data.students);
                     if (data.classes && data.classes.length > 0) customClasses = data.classes;
                     if (data.sectionsConfig && data.sectionsConfig.length > 0) twoRowsSectionsConfig = data.sectionsConfig;
                     if (data.accessSettings) {
@@ -801,7 +803,7 @@
                 db.collection("app_data").doc(CLOUD_DOC_ID).get().then(d => {
                     if (d.exists) {
                         const data = d.data();
-                        if (data.students) students = data.students;
+                        if (data.students) students = sortStudentsAlphabetically(data.students);
                         if (data.classes && data.classes.length > 0) customClasses = data.classes;
                         if (data.sectionsConfig && data.sectionsConfig.length > 0) twoRowsSectionsConfig = data.sectionsConfig;
                         if (data.accessSettings) {
@@ -873,7 +875,6 @@
                         };
                     }
                 } else {
-                    // دعم الفترات العابرة لمنتصف الليل
                     if (currentHHMM < startT && currentHHMM > endT) {
                         return {
                             allowed: false,
@@ -980,7 +981,7 @@
             const container = document.getElementById('blockedStudentsListContainer');
             const filterTerm = (document.getElementById('blockedStudentsFilterInput')?.value || '').trim().toLowerCase();
 
-            const list = students.filter(st => {
+            const list = sortStudentsAlphabetically(students).filter(st => {
                 if (!filterTerm) return true;
                 return (st.name && st.name.toLowerCase().includes(filterTerm)) ||
                        (st.email && st.email.toLowerCase().includes(filterTerm)) ||
@@ -1075,7 +1076,7 @@
                     db.collection("app_data").doc(CLOUD_DOC_ID).get().then(doc => {
                         if (doc.exists) {
                             const d = doc.data();
-                            if (d.students) students = d.students;
+                            if (d.students) students = sortStudentsAlphabetically(d.students);
                             if (d.accessSettings) accessSettings = Object.assign({}, accessSettings, d.accessSettings);
                             let foundStd = students.find(s => s.email && s.email.toLowerCase().trim() === targetEmail);
                             if (foundStd) {
@@ -1111,7 +1112,7 @@
                 if (students.length === 0 && db) {
                     db.collection("app_data").doc(CLOUD_DOC_ID).get().then(doc => {
                         if (doc.exists && doc.data().students) {
-                            students = doc.data().students;
+                            students = sortStudentsAlphabetically(doc.data().students);
                             renderDirectClassReport(targetClass);
                         }
                     }).catch(err => {
@@ -1127,7 +1128,7 @@
                 if (students.length === 0 && db) {
                     db.collection("app_data").doc(CLOUD_DOC_ID).get().then(doc => {
                         if (doc.exists && doc.data().students) {
-                            students = doc.data().students;
+                            students = sortStudentsAlphabetically(doc.data().students);
                             renderDirectChartReport(targetClass);
                         }
                     }).catch(err => {
@@ -1166,10 +1167,6 @@
 
         /**
          * حساب المتوسط الحسابي للدرجات المدخلة فعلياً في الفرع:
-         * - إذا أدخل المعلم 3 درجات: المجموع ÷ 3
-         * - إذا أدخل المعلم درجتين: المجموع ÷ 2
-         * - إذا أدخل المعلم درجة واحدة: المجموع ÷ 1
-         * - إذا لم يدخل أي درجة: 0
          */
         function getAverageSlotScore(student, slots) {
             let sum = 0;
@@ -1185,7 +1182,6 @@
                 }
             });
             if (count === 0) return 0;
-            // تقريب لأقرب منزلتين عشريتين لتجنب الكسور العشرية الطويلة (مثل 8.333333333)
             return Math.round((sum / count) * 100) / 100;
         }
 
@@ -1253,7 +1249,7 @@
 
             let reportHTML = `
                 <div class="text-center border-b pb-4 mb-4 font-black">
-                    <span class="text-xs font-black text-blue-900 bg-blue-50 px-3 py-1 rounded-full">ثانوية الأمير عبد المجيد</span>
+                    <span class="text-xs font-black text-blue-900 bg-blue-50 px-3 py-1 rounded-full">ثانوية الأمير عبدالمجيد بن عبدالعزيز | مادة القرآن الكريم وعلومه</span>
                     <h2 class="text-xl font-black text-slate-900 mt-2">تقرير درجات الطالب: ${std.name}</h2>
                     <p class="text-xs font-black text-slate-500">البريد: ${std.email} | الفصل: ${std.className || '1/1'}</p>
                 </div>
@@ -1323,13 +1319,13 @@
 
             document.getElementById('classReportBadge').innerText = `الفصل: ${className}`;
             
-            const classStudents = students.filter(s => (s.className || '1/1') === className);
+            const classStudents = sortStudentsAlphabetically(students.filter(s => (s.className || '1/1') === className));
 
             let html = `
                 <div class="text-center border-b pb-4 mb-4 font-black">
-                    <span class="text-xs font-black text-blue-900 bg-blue-50 px-3 py-1 rounded-full">ثانوية الأمير عبد المجيد</span>
+                    <span class="text-xs font-black text-blue-900 bg-blue-50 px-3 py-1 rounded-full">ثانوية الأمير عبدالمجيد بن عبدالعزيز | مادة القرآن الكريم وعلومه</span>
                     <h2 class="text-xl font-black text-slate-900 mt-2">تقرير درجات التقييم الشامل (متوسط المحاولات لكل فرع) - الفصل (${className})</h2>
-                    <p class="text-xs font-black text-slate-500">المعلم: ${TEACHER_NAME} 🎓 (${TEACHER_EMAIL})</p>
+                    <p class="text-xs font-black text-slate-500">المعلم: ${TEACHER_NAME} (${TEACHER_EMAIL})</p>
                 </div>
             `;
 
@@ -1339,7 +1335,7 @@
                 html += `
                     <div class="bg-white rounded-2xl shadow-custom border border-slate-200 overflow-hidden font-black">
                         <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between text-xs font-black">
-                            <span class="flex items-center gap-2"><i class="fas fa-layer-group text-amber-400"></i> كشف درجات الفصل الكامل (${className})</span>
+                            <span class="flex items-center gap-2"><i class="fas fa-layer-group text-amber-400"></i> كشف درجات الفصل الكامل (${className}) - مرتب هجائياً</span>
                             <span class="bg-amber-400/20 text-amber-300 px-3 py-1 rounded-lg border border-amber-400/30">إجمالي طلاب الفصل: ${classStudents.length} طالب</span>
                         </div>
                         <div class="overflow-x-auto">
@@ -1443,7 +1439,7 @@
             document.getElementById('globalBackToPlatformBtn').classList.remove('hidden');
             document.getElementById('chartReportBadge').innerText = `الفصل: ${className}`;
 
-            const classStudents = students.filter(s => (s.className || '1/1') === className);
+            const classStudents = sortStudentsAlphabetically(students.filter(s => (s.className || '1/1') === className));
 
             let levels = { excellent: [], veryGood: [], good: [], pass: [], fail: [] };
 
@@ -1462,9 +1458,9 @@
 
             let html = `
                 <div class="text-center border-b pb-4 font-black">
-                    <span class="text-xs font-black text-purple-900 bg-purple-50 px-3 py-1 rounded-full">ثانوية الأمير عبد المجيد</span>
+                    <span class="text-xs font-black text-purple-900 bg-purple-50 px-3 py-1 rounded-full">ثانوية الأمير عبدالمجيد بن عبدالعزيز | مادة القرآن الكريم وعلومه</span>
                     <h2 class="text-xl font-black text-slate-900 mt-2">التقرير التحليلي البياني والمستويات للفصل (${className})</h2>
-                    <p class="text-xs font-black text-slate-500">إعداد وتصنيف المعلم: ${TEACHER_NAME} 🎓 (${TEACHER_EMAIL})</p>
+                    <p class="text-xs font-black text-slate-500">إعداد وتصنيف المعلم: ${TEACHER_NAME} (${TEACHER_EMAIL})</p>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-center bg-white p-6 rounded-2xl border border-slate-200 shadow-sm font-black">
@@ -1504,7 +1500,7 @@
                 </div>
 
                 <div class="space-y-4 font-black">
-                    <h3 class="font-black text-sm text-slate-800 flex items-center gap-2"><i class="fas fa-list-ol text-purple-600"></i> قائمة طلاب الفصل مرتبين حسب المستوى:</h3>
+                    <h3 class="font-black text-sm text-slate-800 flex items-center gap-2"><i class="fas fa-list-ol text-purple-600"></i> قائمة طلاب الفصل مرتبين حسب المستوى (وهجائياً داخل كل مستوى):</h3>
                     
                     ${renderLevelGroup('🌟 الطلاب المتميزون (ممتاز)', levels.excellent, 'border-emerald-200 bg-emerald-500/10 text-emerald-900', 'bg-emerald-500 text-white')}
                     ${renderLevelGroup('✨ الطلاب المتفوقون (جيد جداً)', levels.veryGood, 'border-blue-200 bg-blue-500/10 text-blue-900', 'bg-blue-500 text-white')}
@@ -1917,6 +1913,7 @@
                     }
                 });
 
+                students = sortStudentsAlphabetically(students);
                 await saveAllToCloud();
                 populateClassOptions();
                 renderTable();
@@ -1947,7 +1944,7 @@
             document.getElementById('activeSectionTitleText').innerHTML = `<i class="fas ${currentSec.icon || 'fa-folder'} text-amber-300"></i> القسم النشط: ${currentSec.title}`;
             document.getElementById('activeSectionBadgeText').innerText = `متوسط المحاولات المدخلة حسب الدرجة العظمى لكل فرع`;
 
-            const filteredStudents = students.filter(st => {
+            const filteredStudents = sortStudentsAlphabetically(students).filter(st => {
                 const matchSearch = !searchVal || st.name.toLowerCase().includes(searchVal) || st.email.toLowerCase().includes(searchVal);
                 const matchClass = (classVal === 'all') || (st.className === classVal);
                 return matchSearch && matchClass;
@@ -2007,7 +2004,6 @@
                     let avgScore = getAverageSlotScore(st, col.slots);
                     let colMax = getColumnMaxScore(col.slots);
                     
-                    // حساب عدد المحاولات المدخلة فعلياً لعرض مؤشر واضح للمعلم (مثلاً: ÷ 2 أو ÷ 3)
                     let enteredCount = 0;
                     col.slots.forEach(s => {
                         let v = st.scores ? st.scores[s.id] : undefined;
@@ -2055,7 +2051,6 @@
             if (!std) return;
             if (!std.scores) std.scores = {};
 
-            // إذا مسح المعلم القيمة (ترك الحقل فارغاً)، نحذفها من الكائن حتى لا تُحسب ضمن عدد المدخلات في القسمة
             if (trimmedVal === '') {
                 delete std.scores[slotId];
                 renderTable();
@@ -2192,6 +2187,7 @@
                 showToast("تمت إضافة الطالب الجديد بنجاح!", "success");
             }
 
+            students = sortStudentsAlphabetically(students);
             renderTable();
             closeModal('addStudentModal');
             await saveAllToCloud();
@@ -2292,6 +2288,7 @@
                     }
                 }
             }
+            students = sortStudentsAlphabetically(students);
             const classFilterEl = document.getElementById('classFilter');
             if (classFilterEl) classFilterEl.value = selectedClass;
             renderTable();
@@ -2331,7 +2328,7 @@
                     const doc = await db.collection("app_data").doc(CLOUD_DOC_ID).get();
                     if (doc.exists) {
                         const d = doc.data();
-                        if (d.students) students = d.students;
+                        if (d.students) students = sortStudentsAlphabetically(d.students);
                         if (d.accessSettings) accessSettings = Object.assign({}, accessSettings, d.accessSettings);
                     }
                 } catch(e) {}
@@ -2374,7 +2371,7 @@
 
         function shareStudentPortalWhatsApp() {
             const portalUrl = window.location.href.split('#')[0] + '#student';
-            const msg = `السلام عليكم ورحمة الله وبركاته،\nبوابة استعلام درجات الطلاب - مادة القرآن الكريم والتربية الإسلامية\nثانوية الأمير عبد المجيد | معلم المادة: ${TEACHER_NAME}\n\nيمكنك الاستعلام عن درجاتك وتقريرك التفصيلي عبر الرابط التالي:\n${portalUrl}`;
+            const msg = `السلام عليكم ورحمة الله وبركاته،\nبوابة استعلام درجات الطلاب - مادة القرآن الكريم وعلومه\nثانوية الأمير عبدالمجيد بن عبدالعزيز | معلم المادة: ${TEACHER_NAME}\n\nيمكنك الاستعلام عن درجاتك وتقريرك التفصيلي عبر الرابط التالي:\n${portalUrl}`;
             window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
         }
 
@@ -2384,7 +2381,7 @@
             const pct = Math.round((totals.grandTotal / 100) * 100) || 0;
             const baseUrl = window.location.href.split('#')[0];
             const reportUrl = `${baseUrl}#report=${currentReportStudent.email.trim()}`;
-            let msg = `السلام عليكم ورحمة الله وبركاته،\nتقرير درجات الطالب: *${currentReportStudent.name}*\nمادة القرآن الكريم والتربية الإسلامية - ثانوية الأمير عبد المجيد\nمعلم المادة: ${TEACHER_NAME}\n----------------------------\nالمجموع النهائي: *${totals.grandTotal}* من 100 (النسبة: ${pct}%)\n\nيمكنك الاطلاع على تقريرك التفصيلي عبر الرابط:\n${reportUrl}\n\nنتمنى لك التوفيق 🌟`;
+            let msg = `السلام عليكم ورحمة الله وبركاته،\nتقرير درجات الطالب: *${currentReportStudent.name}*\nمادة القرآن الكريم وعلومه - ثانوية الأمير عبدالمجيد بن عبدالعزيز\nمعلم المادة: ${TEACHER_NAME}\n----------------------------\nالمجموع النهائي: *${totals.grandTotal}* من 100 (النسبة: ${pct}%)\n\nيمكنك الاطلاع على تقريرك التفصيلي عبر الرابط:\n${reportUrl}\n\nنتمنى لك التوفيق 🌟`;
             window.open(`https://wa.me/${currentReportStudent.phone || ''}?text=` + encodeURIComponent(msg), '_blank');
         }
 
@@ -2392,12 +2389,13 @@
             if (!currentReportStudent) return;
             const totals = calculateCategoryTotals(currentReportStudent);
             const pct = Math.round((totals.grandTotal / 100) * 100) || 0;
-            let msg = `تقرير درجات الطالب: ${currentReportStudent.name}\nالمجموع الكلي النهائي: ${totals.grandTotal} من 100 (${pct}%)\n`;
+            let msg = `تقرير درجات الطالب: ${currentReportStudent.name}\nمادة القرآن الكريم وعلومه\nالمجموع الكلي النهائي: ${totals.grandTotal} من 100 (${pct}%)\n`;
             copyToClipboardFallback(msg, "تم نسخ التقرير للحافظة! 📋");
         }
 
         async function saveAllToCloud() {
             if (!db) return;
+            students = sortStudentsAlphabetically(students);
             try {
                 await db.collection("app_data").doc(CLOUD_DOC_ID).set({
                     teacherName: TEACHER_NAME,
@@ -2463,7 +2461,7 @@
             const className = document.getElementById('copyNamesClassSelect').value;
             closeModal('classNamesModal');
 
-            const classStudents = students.filter(s => (s.className || '1/1') === className);
+            const classStudents = sortStudentsAlphabetically(students.filter(s => (s.className || '1/1') === className));
             if (classStudents.length === 0) {
                 showToast(`لا توجد سجلات طلاب مسجلة لفصل (${className}) حالياً.`, "error");
                 return;
@@ -2474,7 +2472,7 @@
                 textOutput += `${st.name}\n${st.email}\n`;
             });
 
-            copyToClipboardFallback(textOutput, `تم نسخ أسماء وإيميلات طلاب الفصل (${className}) بنجاح جاهزة للصق في الرفع الجماعي! 📋`);
+            copyToClipboardFallback(textOutput, `تم نسخ أسماء وإيميلات طلاب الفصل (${className}) مرتبة هجائياً بنجاح! 📋`);
         }
 
         function copyClassStudentsReportsLinks() {
@@ -2495,7 +2493,7 @@
             const className = document.getElementById('copyLinksClassSelect').value;
             closeModal('classLinksModal');
 
-            const classStudents = students.filter(s => (s.className || '1/1') === className);
+            const classStudents = sortStudentsAlphabetically(students.filter(s => (s.className || '1/1') === className));
             if (classStudents.length === 0) {
                 showToast(`لا توجد سجلات طلاب مسجلة لفصل (${className}) حالياً.`, "error");
                 return;
@@ -2509,7 +2507,7 @@
                 textOutput += `${idx + 1}. ${st.name}: ${reportUrl}\n`;
             });
 
-            copyToClipboardFallback(textOutput, `تم نسخ روابط تقارير جميع طلاب الفصل (${className}) بنجاح! 📋`);
+            copyToClipboardFallback(textOutput, `تم نسخ روابط تقارير جميع طلاب الفصل (${className}) مرتبة هجائياً بنجاح! 📋`);
         }
     </script>
 </body>
