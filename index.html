@@ -1306,15 +1306,15 @@
             }
         ];
 
+        // إعدادات الربط السحابي الخاصة بالأستاذ خالد محمد الشثري (Kalb1)
         const firebaseConfig = {
-            apiKey: "AIzaSyAJKKo_NfmOMA095ulSRDnwQvfHLeIz_s",
-            authDomain: "samy-28452.firebaseapp.com",
-            databaseURL: "https://samy-28452-default-rtdb.firebaseio.com",
-            projectId: "samy-28452",
-            storageBucket: "samy-28452.firebasestorage.app",
-            messagingSenderId: "248617107030",
-            appId: "1:248617107030:web:1a884c43c2461e24c945f7",
-            measurementId: "G-M0BB8TTD91"
+            apiKey: "AIzaSyCFvg7VKU7gf3y0CbBznwjh0GZkUAX4AzM",
+            authDomain: "kalb1-b7378.firebaseapp.com",
+            projectId: "kalb1-b7378",
+            storageBucket: "kalb1-b7378.firebasestorage.app",
+            messagingSenderId: "60446600247",
+            appId: "1:60446600247:web:90c58f1818cf33b73f23b2",
+            measurementId: "G-JCDHLG8155"
         };
 
         try {
@@ -1368,6 +1368,8 @@
                 });
                 allowedStudentsCache.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'));
                 filterAllowedStudents('');
+            }, err => {
+                console.warn("Firestore allowed_students permissions warning:", err.message);
             });
 
             db.collection("app_data").doc(CLOUD_DOC_ID).onSnapshot(doc => {
@@ -1393,22 +1395,13 @@
                     renderTable();
                 }
             }, err => {
-                db.collection("app_data").doc(CLOUD_DOC_ID).get().then(d => {
-                    if (d.exists) {
-                        const data = d.data();
-                        if (data.students) students = sortStudentsAlphabetically(data.students);
-                        if (data.classes && data.classes.length > 0) customClasses = data.classes;
-                        if (data.sectionsConfig && data.sectionsConfig.length > 0) twoRowsSectionsConfig = data.sectionsConfig;
-                        if (data.accessSettings) {
-                            accessSettings = Object.assign({}, accessSettings, data.accessSettings);
-                        }
-                    }
-                    populateClassOptions();
-                    renderSectionTabs();
-                    renderAccessStatusBanner();
-                    renderTable();
-                    checkUrlReportParam();
-                });
+                console.warn("Firestore app_data permissions warning:", err.message);
+                populateClassOptions();
+                renderSectionTabs();
+                renderAccessStatusBanner();
+                renderTable();
+                checkUrlReportParam();
+                showToast("تنبيه: يرجى فتح صلاحيات القراءة والكتابة (Rules) في Firebase السحابي!", "error");
             });
         }
 
