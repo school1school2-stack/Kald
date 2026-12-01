@@ -245,6 +245,21 @@
                     <button onclick="saveAllToCloud()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black flex items-center gap-1.5 transition shadow-sm">
                         <i class="fas fa-cloud-upload-alt"></i> حفظ السحابة
                     </button>
+
+                    <div class="relative inline-block text-right">
+                        <button onclick="toggleDropdown('backupDropdown', event)" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-amber-300 border border-slate-700 rounded-xl text-xs font-black flex items-center gap-1.5 transition shadow-sm" title="أخذ نسخة احتياطية كاملة للسحابة وحفظها في جهازك">
+                            <i class="fas fa-download text-amber-400"></i> نسخة احتياطية <i class="fas fa-chevron-down text-[10px] mr-1"></i>
+                        </button>
+                        <div id="backupDropdown" class="hidden absolute left-0 mt-2 w-64 bg-white border border-slate-200 rounded-xl shadow-xl z-50 py-1.5 font-black">
+                            <button onclick="downloadFullCloudBackup()" class="w-full text-right px-4 py-2.5 text-xs font-black text-slate-800 hover:bg-amber-50 hover:text-amber-900 flex items-center gap-2">
+                                <i class="fas fa-file-download text-emerald-600 text-sm"></i> تنزيل نسخة احتياطية كاملة للجهاز
+                            </button>
+                            <button onclick="triggerRestoreBackupFile()" class="w-full text-right px-4 py-2.5 text-xs font-black text-slate-700 hover:bg-blue-50 hover:text-blue-800 flex items-center gap-2 border-t border-slate-100">
+                                <i class="fas fa-file-upload text-blue-600 text-sm"></i> استعادة نسخة احتياطية من الجهاز
+                            </button>
+                        </div>
+                        <input type="file" id="restoreBackupFileInput" accept=".json,application/json" class="hidden" onchange="handleRestoreBackupFile(event)">
+                    </div>
                 </div>
             </div>
 
@@ -2382,9 +2397,10 @@
 
         function toggleDropdown(dropdownId, event) {
             event.stopPropagation();
-            const dropdowns = ['studentsDropdown', 'settingsDropdown', 'deleteDropdown', 'reportsDropdown'];
+            const dropdowns = ['studentsDropdown', 'settingsDropdown', 'deleteDropdown', 'reportsDropdown', 'backupDropdown'];
             dropdowns.forEach(id => {
                 const el = document.getElementById(id);
+                if (!el) return;
                 if (id === dropdownId) {
                     el.classList.toggle('hidden');
                 } else {
@@ -2394,9 +2410,10 @@
         }
 
         function closeAllDropdowns(event) {
-            const dropdowns = ['studentsDropdown', 'settingsDropdown', 'deleteDropdown', 'reportsDropdown'];
+            const dropdowns = ['studentsDropdown', 'settingsDropdown', 'deleteDropdown', 'reportsDropdown', 'backupDropdown'];
             dropdowns.forEach(id => {
-                document.getElementById(id).classList.add('hidden');
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
             });
             const resList = document.getElementById('searchResultsList');
             if (resList) resList.classList.add('hidden');
@@ -2998,6 +3015,151 @@
                 showToast("تعذرت المزامنة بالسحابة.", "error");
             }
         }
+
+        // ==========================================
+        // النسخ الاحتياطي الكامل للسحابة وحفظه في الجهاز + الاستعادة
+        // ==========================================
+        async function downloadFullCloudBackup() {
+            closeAllDropdowns();
+            showToast("جاري سحب وتجهيز النسخة الاحتياطية الكاملة من السحابة...", "success");
+
+            let appDataPayload = {
+                teacherName: TEACHER_NAME,
+                teacherEmail: TEACHER_EMAIL,
+                students: sortStudentsAlphabetically(students),
+                classes: customClasses,
+                sectionsConfig: twoRowsSectionsConfig,
+                accessSettings: accessSettings,
+                updatedAt: new Date().toLocaleString('ar-SA')
+            };
+
+            let allowedStudentsFull = [...allowedStudentsCache];
+
+            if (db) {
+                try {
+                    const docSnap = await db.collection("app_data").doc(CLOUD_DOC_ID).get();
+                    if (docSnap.exists) {
+                        const cloudData = docSnap.data();
+                        appDataPayload = Object.assign({}, appDataPayload, cloudData);
+                        if (cloudData.students) {
+                            appDataPayload.students = sortStudentsAlphabetically(cloudData.students);
+                        }
+                    }
+                } catch (err) {
+                    console.warn("Backup app_data fetch fallback to local state:", err);
+                }
+
+                try {
+                    const allowedSnap = await db.collection("allowed_students").get();
+                    if (!allowedSnap.empty) {
+                        allowedStudentsFull = [];
+                        allowedSnap.forEach(doc => {
+                            allowedStudentsFull.push({
+                                email: doc.id,
+                                ...doc.data()
+                            });
+                        });
+                    }
+                } catch (err) {
+                    console.warn("Backup allowed_students fetch fallback to cache:", err);
+                }
+            }
+
+            const now = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            const dateStamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}`;
+
+            const fullBackupObject = {
+                backupMeta: {
+                    platform: "منصة تقييم الطلاب - ثانوية الأمير عبدالمجيد بن عبدالعزيز",
+                    teacherName: TEACHER_NAME,
+                    teacherEmail: TEACHER_EMAIL,
+                    cloudDocId: CLOUD_DOC_ID,
+                    exportedAtISO: now.toISOString(),
+                    exportedAtLocal: now.toLocaleString('ar-SA'),
+                    studentsCount: (appDataPayload.students || []).length,
+                    classesCount: (appDataPayload.classes || []).length,
+                    allowedStudentsCount: allowedStudentsFull.length,
+                    version: "1.0"
+                },
+                app_data: appDataPayload,
+                allowed_students: allowedStudentsFull
+            };
+
+            try {
+                const jsonString = JSON.stringify(fullBackupObject, null, 2);
+                const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `نسخة_احتياطية_السحابة_خالد_الشثري_${dateStamp}.json`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                setTimeout(() => URL.revokeObjectURL(url), 5000);
+                showToast(`تم تنزيل النسخة الاحتياطية الكاملة بنجاح (${(appDataPayload.students || []).length} طالب) 💾✅`, "success");
+            } catch (err) {
+                console.error("Backup download error:", err);
+                showToast("حدث خطأ أثناء إنشاء ملف النسخة الاحتياطية.", "error");
+            }
+        }
+
+        function triggerRestoreBackupFile() {
+            closeAllDropdowns();
+            const fileInput = document.getElementById('restoreBackupFileInput');
+            if (fileInput) {
+                fileInput.value = '';
+                fileInput.click();
+            }
+        }
+
+        function handleRestoreBackupFile(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    const restoredApp = parsed.app_data ? parsed.app_data : parsed;
+
+                    if (!restoredApp || !Array.isArray(restoredApp.students)) {
+                        showToast("ملف النسخة الاحتياطية غير صالح أو لا يحتوي على بيانات الطلاب.", "error");
+                        return;
+                    }
+
+                    const count = restoredApp.students.length;
+                    const backupDate = parsed.backupMeta?.exportedAtLocal || restoredApp.updatedAt || 'غير محدد';
+
+                    showCustomConfirm(`هل أنت متأكد من استعادة النسخة الاحتياطية (تاريخ: ${backupDate} • عدد الطلاب: ${count}) ورفعها للسحابة؟ سيتم استبدال البيانات الحالية.`, async () => {
+                        students = sortStudentsAlphabetically(restoredApp.students);
+                        if (Array.isArray(restoredApp.classes) && restoredApp.classes.length > 0) {
+                            customClasses = restoredApp.classes;
+                        }
+                        if (Array.isArray(restoredApp.sectionsConfig) && restoredApp.sectionsConfig.length > 0) {
+                            twoRowsSectionsConfig = restoredApp.sectionsConfig;
+                        }
+                        if (restoredApp.accessSettings) {
+                            accessSettings = Object.assign({}, accessSettings, restoredApp.accessSettings);
+                        }
+
+                        populateClassOptions();
+                        renderSectionTabs();
+                        renderAccessStatusBanner();
+                        renderTable();
+                        await saveAllToCloud();
+                        showToast(`تمت استعادة النسخة الاحتياطية (${count} طالب) ومزامنتها مع السحابة بنجاح! 🔄✅`, "success");
+                    });
+                } catch (err) {
+                    console.error("Restore parse error:", err);
+                    showToast("تعذرت قراءة ملف النسخة الاحتياطية. تأكد من أنه ملف JSON صحيح.", "error");
+                }
+            };
+            reader.readAsText(file, 'UTF-8');
+        }
+        // ==========================================
 
         function closeModal(modalId) {
             document.getElementById(modalId).classList.add('hidden');
