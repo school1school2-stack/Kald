@@ -2815,12 +2815,64 @@
             let html = '';
             customClasses.forEach((c, idx) => {
                 html += `
-                    <div class="flex items-center justify-between bg-slate-50 p-2.5 rounded-xl border border-slate-200 font-black">
-                        <span class="text-xs font-black text-slate-800">${c}</span>
-                        <button onclick="removeClass('${idx}')" class="text-rose-600 hover:text-rose-800 text-xs font-black px-2 py-1 bg-rose-50 rounded-lg">حذف</button>
+                    <div class="flex items-center gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200 font-black">
+                        <input id="renameClassInput_${idx}" type="text" value="${String(c).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}"
+                            aria-label="المسمى الجديد للفصل ${idx + 1}"
+                            class="min-w-0 flex-1 text-xs font-black text-slate-800 bg-white border border-slate-200 rounded-lg px-2.5 py-2 focus:outline-none focus:border-blue-500">
+                        <button onclick="renameClass(${idx})" class="shrink-0 text-blue-700 hover:text-blue-900 text-xs font-black px-2.5 py-2 bg-blue-50 rounded-lg" title="حفظ المسمى">
+                            <i class="fas fa-save"></i> تعديل
+                        </button>
+                        <button onclick="removeClass('${idx}')" class="shrink-0 text-rose-600 hover:text-rose-800 text-xs font-black px-2.5 py-2 bg-rose-50 rounded-lg">حذف</button>
                     </div>`;
             });
             container.innerHTML = html;
+        }
+
+        async function renameClass(idx) {
+            const oldName = customClasses[idx];
+            if (oldName === undefined) return;
+
+            const input = document.getElementById(`renameClassInput_${idx}`);
+            const newName = (input?.value || '').trim();
+
+            if (!newName) {
+                showToast("اكتب مسمى الفصل الجديد أولاً.", "error");
+                input?.focus();
+                return;
+            }
+            if (newName === oldName) {
+                showToast("لم يتغير مسمى الفصل.", "error");
+                return;
+            }
+            if (customClasses.some((name, i) => i !== Number(idx) && name === newName)) {
+                showToast("هذا المسمى موجود بالفعل؛ اختر مسمى مختلفاً.", "error");
+                input?.focus();
+                return;
+            }
+
+            // تغيير المسمى فقط مع إبقاء الطلاب ودرجاتهم ومعرفاتهم كما هي.
+            customClasses[idx] = newName;
+            students.forEach(student => {
+                if (student.className === oldName) student.className = newName;
+            });
+
+            // الحفاظ على إعداد إيقاف الفصل إن كان مفعلاً.
+            if (Array.isArray(accessSettings.blockedClasses)) {
+                accessSettings.blockedClasses = accessSettings.blockedClasses.map(name =>
+                    name === oldName ? newName : name
+                );
+            }
+
+            const classFilter = document.getElementById('classFilter');
+            if (classFilter && classFilter.value === oldName) classFilter.value = newName;
+
+            populateClassOptions();
+            if (classFilter && customClasses.includes(newName)) classFilter.value = newName;
+            renderClassesList();
+            renderTable();
+            renderAccessStatusBanner();
+            await saveAllToCloud();
+            showToast(`تم تعديل مسمى الفصل إلى (${newName}) مع المحافظة على بياناته ودرجات طلابه.`, "success");
         }
 
         async function addNewClass() {
